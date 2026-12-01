@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import {
   DEFAULT_PREFS,
+  isRespectful,
   setAccessSheet,
   setPrefs,
   useAccessSheet,
@@ -83,7 +84,7 @@ export function AccessSheet() {
   function pickLanguage(code: string) {
     const l = findLanguage(code);
     if (l.tier === "pro" && prefs.tier === "free") {
-      setProNote(`${l.name} is part of ACHUZI Pro. All South African and African languages stay free.`);
+      setProNote(`${l.name} is part of ACHUZI Pro. All South African and African languages, and Arabic, stay free.`);
       return;
     }
     setProNote(null);
@@ -203,6 +204,61 @@ export function AccessSheet() {
             </p>
           </div>
 
+          {/* ── How ACHUZI speaks to you ── */}
+          <SectionTitle>How ACHUZI speaks to you</SectionTitle>
+          <div className="card-glow rounded-2xl p-4">
+            <Segmented
+              label="I am"
+              value={prefs.age}
+              options={[
+                ["young", "Young"],
+                ["adult", "Adult"],
+                ["elder", "An elder"],
+              ]}
+              onChange={(v) => setPrefs({ age: v as typeof prefs.age })}
+            />
+            <Segmented
+              label="Speak to me"
+              value={prefs.address}
+              options={[
+                ["auto", "Auto"],
+                ["respect", "With respect"],
+                ["familiar", "Familiar"],
+              ]}
+              onChange={(v) => setPrefs({ address: v as typeof prefs.address })}
+            />
+            {prefs.lang === "ve" && (
+              <Segmented
+                label="My greeting"
+                value={prefs.vendaGreeting}
+                options={[
+                  ["ndaa", "Ndaa"],
+                  ["aa", "Aa"],
+                  ["none", "Not set"],
+                ]}
+                onChange={(v) => setPrefs({ vendaGreeting: v as typeof prefs.vendaGreeting })}
+              />
+            )}
+            <p className="mt-4 rounded-xl bg-void-3 px-3 py-2.5 text-xs leading-relaxed text-ink-dim">
+              {prefs.lang === "ve" ? (
+                <>
+                  ACHUZI will say{" "}
+                  <span lang="ve" className="font-semibold text-gold-bright">
+                    {isRespectful(prefs) ? "“Vho vuwa hani, Vho-Tshifhiwa?” (inwi)" : "“Wo vuwa hani, Tshifhiwa?” (iwe)"}
+                  </span>
+                  . Respect is the default for adults and elders. Tshivenḓa wording is a draft for native-speaker review.
+                </>
+              ) : (
+                <>
+                  {isRespectful(prefs)
+                    ? "ACHUZI uses polite, respectful forms with you."
+                    : "ACHUZI talks to you in a warm, familiar way."}{" "}
+                  In Tshivenḓa this switches between “inwi” and “iwe”, and adds “Vho-” for respect.
+                </>
+              )}
+            </p>
+          </div>
+
           {/* ── Language ── */}
           <SectionTitle>Language</SectionTitle>
           <label className="flex items-center gap-2 rounded-full border border-panel-border bg-void px-4 py-2.5 focus-within:border-gold-dim">
@@ -242,7 +298,14 @@ export function AccessSheet() {
                         )}
                       >
                         <span className="flex-1">
-                          <span lang={l.code} className="block text-sm font-semibold">{l.native}</span>
+                          <span lang={l.code} className="flex items-center gap-2 text-sm font-semibold">
+                            {l.native}
+                            {l.core && (
+                              <span className="rounded-full bg-crimson/20 px-1.5 py-0.5 text-[0.5625rem] font-bold uppercase tracking-wide text-crimson-bright">
+                                Core
+                              </span>
+                            )}
+                          </span>
                           <span className="block text-[0.6875rem] text-ink-faint">
                             {l.name}
                             {l.ui === "draft" && " · interface translation in progress"}
@@ -284,6 +347,43 @@ function SectionTitle({ children }: { children: React.ReactNode }) {
     <h3 className="mb-2 mt-5 text-[0.6875rem] font-semibold uppercase tracking-[0.2em] text-gold-bright first:mt-0">
       {children}
     </h3>
+  );
+}
+
+function Segmented({
+  label,
+  value,
+  options,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  options: [string, string][];
+  onChange: (v: string) => void;
+}) {
+  return (
+    <div className="mt-3 first:mt-0" role="radiogroup" aria-label={label}>
+      <p className="mb-1.5 text-sm font-semibold">{label}</p>
+      <div className="grid grid-cols-3 gap-2">
+        {options.map(([v, text]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={value === v}
+            onClick={() => onChange(v)}
+            className={clsx(
+              "rounded-xl border px-2 py-2 text-xs font-semibold transition-colors",
+              value === v
+                ? "border-crimson-bright bg-crimson/15 text-ink"
+                : "border-panel-border text-ink-dim hover:text-ink"
+            )}
+          >
+            {text}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
 

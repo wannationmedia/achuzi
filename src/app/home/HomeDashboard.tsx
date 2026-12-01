@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Mic, Search, ArrowRight } from "lucide-react";
 import clsx from "clsx";
 import { AccessButton } from "@/components/AccessSheet";
-import { useT } from "@/lib/prefs";
+import { isRespectful, usePrefs, useT } from "@/lib/prefs";
 import { ECOSYSTEM } from "@/lib/ecosystem";
 import { AppShell } from "@/components/AppShell";
 import { AnubisMark } from "@/components/AnubisMark";
@@ -42,6 +42,9 @@ export function HomeDashboard() {
   const [tab, setTab] = useState<Tab>("assist");
   const [query, setQuery] = useState("");
   const t = useT();
+  const prefs = usePrefs();
+  const displayName =
+    prefs.lang === "ve" && isRespectful(prefs) ? `Vho-${GREETING_NAME}` : GREETING_NAME;
   const greetKey = useSyncExternalStore(
     () => () => {},
     partOfDay,
@@ -54,7 +57,7 @@ export function HomeDashboard() {
         <div>
           <p className="text-xl text-ink lg:text-3xl">{t(greetKey)},</p>
           <p className="text-2xl font-extrabold text-ink lg:text-4xl">
-            {GREETING_NAME} <span aria-hidden>👋</span>
+            {displayName} <span aria-hidden>👋</span>
           </p>
           <p className="mt-1 text-xs text-ink-dim lg:text-sm">{t("home.sub")}</p>
         </div>

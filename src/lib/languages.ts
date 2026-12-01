@@ -1,9 +1,11 @@
 /**
  * Language catalogue.
  *
- * Policy (owner decision, 2026-12-01): every South African official language,
- * South African Sign Language and African languages are FREE for everyone,
- * forever. Other world languages are part of Pro.
+ * Policy (owner decisions, 2026-12-01): every South African official language,
+ * South African Sign Language, African languages and Arabic are FREE for
+ * everyone, forever. French, Portuguese and other world languages are Pro and up.
+ * Tshivenḓa is the CORE language: deepest treatment (respect register,
+ * honorifics, greetings), see src/lib/ai/speaking-guide.ts.
  *
  * `ui` = how far the interface itself is translated:
  *   "full"  - every screen string translated
@@ -21,24 +23,31 @@ export type Language = {
   tier: LanguageTier;
   ui: "full" | "draft" | "none";
   rtl?: boolean;
+  /** The core language: fullest support (Tshivenḓa). */
+  core?: boolean;
 };
 
 export const LANGUAGES: Language[] = [
   // South Africa: all 12 official languages (incl. SASL), free
   { code: "en-ZA", name: "English", native: "English", group: "south-africa", tier: "free", ui: "full" },
-  { code: "ve", name: "Tshivenda", native: "Tshivenḓa", group: "south-africa", tier: "free", ui: "draft" },
+  { code: "ve", name: "Tshivenda", native: "Tshivenḓa", group: "south-africa", tier: "free", ui: "draft", core: true },
   { code: "zu", name: "isiZulu", native: "isiZulu", group: "south-africa", tier: "free", ui: "none" },
   { code: "xh", name: "isiXhosa", native: "isiXhosa", group: "south-africa", tier: "free", ui: "none" },
   { code: "af", name: "Afrikaans", native: "Afrikaans", group: "south-africa", tier: "free", ui: "none" },
   { code: "nso", name: "Sepedi", native: "Sepedi", group: "south-africa", tier: "free", ui: "none" },
-  { code: "tn", name: "Setswana", native: "Setswana", group: "south-africa", tier: "free", ui: "none" },
-  { code: "st", name: "Sesotho", native: "Sesotho", group: "south-africa", tier: "free", ui: "none" },
+  { code: "tn", name: "Setswana (South Africa)", native: "Setswana", group: "south-africa", tier: "free", ui: "none" },
+  { code: "st", name: "Sesotho (South Africa)", native: "Sesotho", group: "south-africa", tier: "free", ui: "none" },
   { code: "ts", name: "Xitsonga", native: "Xitsonga", group: "south-africa", tier: "free", ui: "none" },
-  { code: "ss", name: "siSwati", native: "siSwati", group: "south-africa", tier: "free", ui: "none" },
+  { code: "ss", name: "siSwati (South Africa)", native: "siSwati", group: "south-africa", tier: "free", ui: "none" },
   { code: "nr", name: "isiNdebele", native: "isiNdebele", group: "south-africa", tier: "free", ui: "none" },
   { code: "sfs", name: "South African Sign Language", native: "SASL", group: "south-africa", tier: "free", ui: "none" },
 
   // Rest of Africa: free
+  { code: "ss-SZ", name: "siSwati (Eswatini)", native: "siSwati weEswatini", group: "africa", tier: "free", ui: "none" },
+  { code: "st-LS", name: "Sesotho (Lesotho)", native: "Sesotho sa Lesotho", group: "africa", tier: "free", ui: "none" },
+  { code: "tn-BW", name: "Setswana (Botswana)", native: "Setswana sa Botswana", group: "africa", tier: "free", ui: "none" },
+  { code: "sn-x-karanga", name: "Karanga", native: "chiKaranga", group: "africa", tier: "free", ui: "none" },
+  { code: "ar", name: "Arabic", native: "العربية", group: "africa", tier: "free", ui: "none", rtl: true },
   { code: "sw", name: "Kiswahili", native: "Kiswahili", group: "africa", tier: "free", ui: "none" },
   { code: "sn", name: "Shona", native: "chiShona", group: "africa", tier: "free", ui: "none" },
   { code: "ny", name: "Chichewa", native: "Chichewa", group: "africa", tier: "free", ui: "none" },
@@ -60,7 +69,6 @@ export const LANGUAGES: Language[] = [
   // World languages: Pro
   { code: "fr", name: "French", native: "Français", group: "world", tier: "pro", ui: "none" },
   { code: "pt", name: "Portuguese", native: "Português", group: "world", tier: "pro", ui: "none" },
-  { code: "ar", name: "Arabic", native: "العربية", group: "world", tier: "pro", ui: "none", rtl: true },
   { code: "es", name: "Spanish", native: "Español", group: "world", tier: "pro", ui: "none" },
   { code: "de", name: "German", native: "Deutsch", group: "world", tier: "pro", ui: "none" },
   { code: "zh", name: "Chinese (Mandarin)", native: "中文", group: "world", tier: "pro", ui: "none" },
@@ -70,8 +78,8 @@ export const LANGUAGES: Language[] = [
 
 export const GROUP_LABEL: Record<LanguageGroup, string> = {
   "south-africa": "South Africa · free",
-  africa: "Africa · free",
-  world: "World languages · Pro",
+  africa: "Africa + Arabic · free",
+  world: "World languages · Pro and up",
 };
 
 export function findLanguage(code: string): Language {

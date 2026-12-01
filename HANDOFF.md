@@ -27,6 +27,17 @@ _Last updated: 2026-12-01 · repo: github.com/wannationmedia/achuzi (private) ·
     Tshivenda greetings DRAFT (needs native review), others fall back to English.
   - Pinch-zoom re-enabled (removed maximumScale), skip link, focus rings, all text sizes in rem.
   - Profile shows Free/Pro/Elite plan cards. Plan for integrations: `docs/ECOSYSTEM-PLAN.md`.
+- NEW 2026-12-01 (round 2, owner decisions): Arabic FREE; French/Portuguese/world = Pro and up.
+  Added siSwati (Eswatini) ss-SZ, Sesotho (Lesotho) st-LS, Setswana (Botswana) tn-BW, Karanga.
+  Tshivenḓa = CORE language (badge). Prefs `age` / `address` / `vendaGreeting` drive respect:
+  `isRespectful()` (respect unless young or user picks Familiar). Home shows "Vho-<name>" in
+  Tshivenḓa when respectful. AI speaking rules (inwi/iwe, ni/vho vs u/wo, Vho-, Ndaa/Aa,
+  orthography ḓḽṅṋṱ) in `src/lib/ai/speaking-guide.ts` — DRAFT, needs native review.
+  TODO after PR #1 merges: route.ts appends `speakingGuide({lang, respectful, age, vendaGreeting})`
+  to `systemPrompt(topic)`; ChatScreen sends those prefs in the request body.
+- Run modes: `output: "standalone"`, `Dockerfile`, `docker-compose.yml` profiles local / hybrid /
+  web (env OLLAMA_BASE_URL, same as PR #1). Owner steps (PowerShell) in `docs/RUN.md`.
+  Standalone server verified here; Docker image NOT built here (no Docker daemon in sandbox).
 - Chat replies are SIMULATED (`src/lib/companion-replies.ts`). Protection Mode is UI-only
   (no real camera/mic/GPS yet).
 - `metadataBase` in `src/app/layout.tsx` is a placeholder domain: replace with the real URL.

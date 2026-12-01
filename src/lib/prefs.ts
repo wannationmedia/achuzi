@@ -20,6 +20,11 @@ export type Prefs = {
   braille: boolean;
   bigTargets: boolean;
   tier: "free" | "pro" | "elite";
+  /** Who ACHUZI is talking to: drives respect forms (Tshivenḓa inwi / iwe, Vho-). */
+  age: "unset" | "young" | "adult" | "elder";
+  address: "auto" | "respect" | "familiar";
+  /** Tshivenḓa greeting the user uses: men "Ndaa", women "Aa". */
+  vendaGreeting: "none" | "ndaa" | "aa";
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -32,7 +37,17 @@ export const DEFAULT_PREFS: Prefs = {
   braille: false,
   bigTargets: false,
   tier: "free",
+  age: "unset",
+  address: "auto",
+  vendaGreeting: "none",
 };
+
+/** Respect is the default: only "young" (or an explicit choice) goes familiar. */
+export function isRespectful(p: Pick<Prefs, "age" | "address">): boolean {
+  if (p.address === "respect") return true;
+  if (p.address === "familiar") return false;
+  return p.age !== "young";
+}
 
 import { PREFS_KEY } from "./prefs-boot";
 
