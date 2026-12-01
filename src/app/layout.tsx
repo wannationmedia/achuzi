@@ -63,6 +63,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <a href="#main" className="skip-link">
           Skip to main content
         </a>
+        <noscript>
+          <p style={{ padding: 24, color: "#f6efe2" }}>ACHUZI#1 needs JavaScript switched on.</p>
+        </noscript>
         {children}
         <AccessSheet />
       </body>

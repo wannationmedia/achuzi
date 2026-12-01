@@ -44,22 +44,26 @@ $env:OLLAMA_BASE_URL = "http://YOUR-AI-SERVER:11434"
 docker compose --profile web up -d --build
 ```
 
-Open **http://localhost:3000**. Stop with `docker compose --profile local down`
+Open **http://localhost:3000** (Docker maps the app to 3000; change the left number in docker-compose.yml, e.g. "3100:3000", if WANNATION OS uses 3000). Stop with `docker compose --profile local down`
 (use the profile you started).
 
-## Option B: Without Docker (Node only)
+## Option B: Without Docker (Node only) — ACHUZI always uses port 3100
+
+ACHUZI runs on **port 3100** so it never clashes with WANNATION OS (3000/3001).
 
 ```powershell
-winget install --id OpenJS.NodeJS.LTS -e
-winget install --id Ollama.Ollama -e
-ollama pull llama3.2
-cd C:\Projects\achuzi
+cd C:\Projects\achuzi-app
+git fetch origin claude/project-thread-wmp5fy
+git checkout -B achuzi-latest FETCH_HEAD
+Remove-Item -Recurse -Force node_modules, .next -ErrorAction SilentlyContinue
 npm ci
-npm run build
-npm start
+npm run achuzi
 ```
 
-Open **http://localhost:3000**.
+Open **http://localhost:3100** (production build, fast). For live editing use `npm run dev`
+(also port 3100). If the page is ever blank: press **Ctrl+Shift+R**, or open it in a
+private/incognito window (an old service worker from another app on the same port can
+hijack the page).
 
 ## See it on your phone (same Wi-Fi)
 
