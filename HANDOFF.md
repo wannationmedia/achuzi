@@ -1,6 +1,6 @@
 # HANDOFF — ACHUZI#1  (update this at the end of every session)
 
-_Last updated: 2026-11-16 · repo: github.com/wannationmedia/achuzi (private) · branch main_
+_Last updated: 2026-12-01 · repo: github.com/wannationmedia/achuzi (private) · branch claude/project-thread-wmp5fy (PR to main)_
 
 ## State (true now)
 - Next.js 16 PWA, 8 routes: `/` welcome, `/home` (9-pillar dashboard), `/chat`, `/protection`,
@@ -10,22 +10,43 @@ _Last updated: 2026-11-16 · repo: github.com/wannationmedia/achuzi (private) ·
   reduced-motion safe) mounted in `AppShell` and Welcome. `AnubisMark` is alive: breathing,
   spinning halo, eye glow + blink, headphone pulse, gaze lean; moods idle/listening/thinking/speaking.
   Chat header Anubis goes "thinking" while a reply is being typed.
+- NEW 2026-12-01 (design pass to match owner mockups, refs in project files `references/`):
+  - Welcome = full-bleed Anubis portrait (`public/brand/anubis-portrait.jpg`, cropped from poster),
+    metallic gold/crimson `Wordmark`, waveform motif, pill buttons. Laptop = two columns.
+  - Home: two-line greeting, pill search + crimson mic, pill tabs, icon-only pillar cards
+    (gold/crimson), "Your WANNATION ecosystem" strip (`src/lib/ecosystem.ts`, all "Soon/Planned").
+  - Chat: big Anubis empty state, voice-first bar (Web Speech API if available, falls back to
+    keyboard), Listen button per reply, optional Braille line (`src/lib/braille.ts`).
+  - Laptop (lg+): `SideNav` rail like WANNATION OS; bottom tabs hidden.
+  - ALWAYS-ON FREE accessibility + language: `AccessSheet` (native <dialog>, Alt+A) opened from
+    `AccessButton` in every header. Text size, high contrast, easy-read font (Atkinson
+    Hyperlegible), reduce motion, larger buttons, read replies aloud, Braille. Prefs in
+    localStorage (`src/lib/prefs.ts`), applied pre-paint by `src/lib/prefs-boot.ts`.
+  - Languages (`src/lib/languages.ts`): 12 SA official incl. SASL + 17 African = free;
+    world languages = Pro (locked on free tier). UI i18n in `src/lib/i18n.ts`: English full,
+    Tshivenda greetings DRAFT (needs native review), others fall back to English.
+  - Pinch-zoom re-enabled (removed maximumScale), skip link, focus rings, all text sizes in rem.
+  - Profile shows Free/Pro/Elite plan cards. Plan for integrations: `docs/ECOSYSTEM-PLAN.md`.
 - Chat replies are SIMULATED (`src/lib/companion-replies.ts`). Protection Mode is UI-only
   (no real camera/mic/GPS yet).
 - `metadataBase` in `src/app/layout.tsx` is a placeholder domain: replace with the real URL.
 
 ## Next steps (do ONE per session, in this order)
-1. Real AI backend: Next.js route handler `/api/chat` (server-side key, streaming), Tshivenda
-   system prompt, move Anubis to `speaking` while streaming. Needs: owner's model/API choice.
+1. Model Router + real chat (see docs/ECOSYSTEM-PLAN.md §4): `/api/chat` streaming, Ollama
+   first, language from prefs in system prompt, Anubis `speaking` while streaming.
 2. Protection Mode real capture: MediaRecorder (audio/video), Geolocation, IndexedDB evidence
    vault, explicit permission prompts, POPIA notice.
-3. Language switching (EN / Tshivenda / Sepedi / Xitsonga / Siswati) via i18n dictionary.
+3. Translation packs for UI strings (dictionary exists), reviewed by native speakers.
 4. Voice: Web Speech API input, TTS output with Anubis `speaking` mood.
 5. Service worker (offline shell) + install prompt.
 6. Deploy (Vercel or Cloudflare), custom domain, then wrap native (Capacitor/Expo) for iOS/Android,
    Tauri/Electron for Windows/Mac/Linux.
 
 ## Gotchas already paid for
+- `pkill -f "next start"` does NOT kill the server (process is `next-server`). Use
+  `fuser -k 4100/tcp`. Otherwise you test the old build (EADDRINUSE in server.log).
+- Tailwind v4 utilities live in a CSS layer: plain CSS in globals.css beats them. Don't set
+  height/width in custom classes you also size with utilities.
 - Stale server: after `npm run build` ALWAYS restart `next start` (old HTML pointed at deleted
   CSS hash -> zero styling -> image filled the screen). Not a code bug.
 - `next lint` is broken in 16.4: use `npx eslint .`.

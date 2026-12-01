@@ -34,7 +34,7 @@ export default function ToolsPage() {
           ))}
         </div>
 
-        <p className="mb-3 mt-7 text-[11px] uppercase tracking-[0.2em] text-ink-faint">
+        <p className="mb-3 mt-7 text-[0.6875rem] uppercase tracking-[0.2em] text-ink-faint">
           Or browse by pillar
         </p>
         <div className="grid grid-cols-3 gap-3">
@@ -47,7 +47,7 @@ export default function ToolsPage() {
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-void-3 text-gold-bright ring-1 ring-gold-dim/50">
                 <p.icon size={18} strokeWidth={1.8} />
               </span>
-              <span className="text-[11px] font-semibold text-ink">
+              <span className="text-[0.6875rem] font-semibold text-ink">
                 {p.label}
               </span>
             </Link>

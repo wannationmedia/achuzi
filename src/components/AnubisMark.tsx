@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import Image from "next/image";
 import clsx from "clsx";
+import { reducedMotion } from "@/lib/prefs";
 
 export type AnubisMood = "idle" | "listening" | "thinking" | "speaking";
 
@@ -28,7 +29,7 @@ export function AnubisMark({
 
   useEffect(() => {
     const el = root.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || reducedMotion()) return;
     let raf = 0;
     let tx = 0;
     let ty = 0;

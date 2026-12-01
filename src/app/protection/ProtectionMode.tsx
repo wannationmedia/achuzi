@@ -14,6 +14,7 @@ import {
   Radio,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { AccessButton } from "@/components/AccessSheet";
 
 type TileId = "video" | "audio" | "location" | "evidence" | "legal" | "emergency";
 
@@ -89,16 +90,17 @@ export function ProtectionMode() {
   return (
     <AppShell>
       <header className="flex shrink-0 items-center gap-3 border-b border-panel-border px-4 py-3">
-        <Link href="/home" aria-label="Back" className="text-ink-dim">
+        <Link href="/home" aria-label="Back to home" className="flex h-10 w-10 items-center justify-center text-ink-dim">
           <ChevronLeft size={20} />
         </Link>
-        <p className="flex-1 text-sm font-semibold text-ink">Protection Mode</p>
+        <h1 className="flex-1 text-center text-base font-semibold text-ink">Protection Mode</h1>
         {active && (
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold text-crimson-bright">
+          <span className="flex items-center gap-1.5 text-[0.6875rem] font-semibold text-crimson-bright">
             <span className="h-2 w-2 animate-rec-blink rounded-full bg-crimson-bright" />
             REC
           </span>
         )}
+        <AccessButton className="lg:hidden" />
       </header>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5">
@@ -123,7 +125,7 @@ export function ProtectionMode() {
             >
               Start Protection Mode
             </button>
-            <p className="max-w-xs text-[11px] text-ink-faint">
+            <p className="max-w-xs text-[0.6875rem] text-ink-faint">
               You control camera, microphone and location access from your
               device at any time.
             </p>
@@ -164,12 +166,12 @@ export function ProtectionMode() {
                     size={18}
                     className={enabled[id] ? "text-crimson-bright" : "text-ink-faint"}
                   />
-                  <span className="text-[10px] font-medium leading-tight">
+                  <span className="text-[0.625rem] font-medium leading-tight">
                     {label}
                   </span>
                   <span
                     className={
-                      "text-[9px] uppercase tracking-wide " +
+                      "text-[0.5625rem] uppercase tracking-wide " +
                       (enabled[id] ? "text-emerald-400" : "text-ink-faint")
                     }
                   >
@@ -205,7 +207,7 @@ export function ProtectionMode() {
             </div>
 
             <div ref={timelineRef} className="mt-5 pb-4">
-              <p className="mb-2 text-[11px] uppercase tracking-[0.2em] text-ink-faint">
+              <p className="mb-2 text-[0.6875rem] uppercase tracking-[0.2em] text-ink-faint">
                 Session timeline
               </p>
               <ol className="flex flex-col gap-2 border-l border-panel-border pl-4">
