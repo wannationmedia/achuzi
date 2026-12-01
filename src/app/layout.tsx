@@ -9,7 +9,11 @@ import "@fontsource/manrope/500.css";
 import "@fontsource/manrope/600.css";
 import "@fontsource/manrope/700.css";
 import "@fontsource/manrope/800.css";
+import "@fontsource/atkinson-hyperlegible/400.css";
+import "@fontsource/atkinson-hyperlegible/700.css";
 import "./globals.css";
+import { AccessSheet } from "@/components/AccessSheet";
+import { PREFS_BOOT_SCRIPT } from "@/lib/prefs-boot";
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://achuzi.wannation.africa"),
@@ -46,15 +50,26 @@ export const viewport: Viewport = {
   themeColor: "#060407",
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
   viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en-ZA" className="h-full antialiased" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: PREFS_BOOT_SCRIPT }} />
+      </head>
       <body className="min-h-full flex flex-col bg-void text-ink">
+        <a href="#main" className="skip-link">
+          Skip to main content
+        </a>
+        <noscript>
+          <p style={{ padding: 24, color: "#f6efe2" }}>ACHUZI#1 needs JavaScript switched on.</p>
+        </noscript>
         {children}
+        <AccessSheet />
+        <div className="vignette" aria-hidden />
+        <div className="grain" aria-hidden />
       </body>
     </html>
   );

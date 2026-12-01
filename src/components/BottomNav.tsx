@@ -3,57 +3,65 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import clsx from "clsx";
-import { Home, MessageCircle, Wrench, LibraryBig, User } from "lucide-react";
+import { useT } from "@/lib/prefs";
+import { NAV_ITEMS } from "./nav-items";
 
-const TABS = [
-  { href: "/home", label: "Home", icon: Home },
-  { href: "/chat", label: "Chat", icon: MessageCircle },
-  { href: "/tools", label: "Tools", icon: Wrench },
-  { href: "/library", label: "Library", icon: LibraryBig },
-  { href: "/profile", label: "Profile", icon: User },
-] as const;
-
+/** Floating glass dock (phones). A lit pill glides to the active tab. */
 export function BottomNav() {
   const pathname = usePathname();
+  const t = useT();
+  const activeIndex = NAV_ITEMS.findIndex(
+    ({ href }) => pathname === href || pathname.startsWith(href + "/")
+  );
 
   return (
     <nav
-      className="sticky bottom-0 inset-x-0 z-30 border-t border-panel-border bg-void-2/90 backdrop-blur-md"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+      aria-label="Main"
+      className="sticky inset-x-0 bottom-0 z-30 px-3 pt-2 lg:hidden"
+      style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 0.6rem)" }}
     >
-      <ul className="mx-auto flex max-w-md items-stretch justify-between px-2">
-        {TABS.map(({ href, label, icon: Icon }) => {
-          const active = pathname === href || pathname.startsWith(href + "/");
-          return (
-            <li key={href} className="flex-1">
-              <Link
-                href={href}
-                className="group flex flex-col items-center gap-1 py-2.5 text-[11px] tracking-wide"
-              >
-                <Icon
-                  size={20}
-                  strokeWidth={active ? 2.3 : 1.8}
-                  className={clsx(
-                    "transition-colors",
-                    active ? "text-crimson-bright" : "text-ink-faint group-hover:text-ink-dim"
-                  )}
-                />
-                <span
-                  className={clsx(
-                    "uppercase",
-                    active ? "text-gold-bright" : "text-ink-faint"
-                  )}
+      <div className="card-glow relative mx-auto max-w-md overflow-hidden rounded-[1.6rem] bg-void/70 px-1.5 backdrop-blur-2xl">
+        <span
+          aria-hidden
+          className="slide-ind absolute inset-y-1.5 left-1.5 rounded-[1.2rem] bg-[radial-gradient(80%_100%_at_50%_0%,rgba(255,90,95,0.32),rgba(232,49,58,0.06)_70%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]"
+          style={{
+            width: `calc((100% - 0.75rem) / ${NAV_ITEMS.length})`,
+            transform: `translateX(${Math.max(activeIndex, 0) * 100}%)`,
+            opacity: activeIndex < 0 ? 0 : 1,
+          }}
+        >
+          <span className="absolute left-1/2 top-0 h-0.5 w-7 -translate-x-1/2 rounded-full bg-crimson-bright shadow-[0_0_12px_2px_rgba(232,49,58,0.9)]" />
+        </span>
+        <ul className="relative flex items-stretch justify-between">
+          {NAV_ITEMS.map(({ href, key, icon: Icon }, i) => {
+            const active = i === activeIndex;
+            return (
+              <li key={href} className="flex-1">
+                <Link
+                  href={href}
+                  aria-current={active ? "page" : undefined}
+                  className="group relative flex flex-col items-center gap-1 pb-2.5 pt-3 text-[0.6875rem]"
                 >
-                  {label}
-                </span>
-                {active && (
-                  <span className="mt-0.5 h-0.5 w-5 rounded-full bg-crimson shadow-[0_0_8px_rgba(232,49,58,0.8)]" />
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+                  <Icon
+                    size={21}
+                    strokeWidth={active ? 2.2 : 1.7}
+                    aria-hidden
+                    className={clsx(
+                      "transition-all duration-500 [transition-timing-function:var(--ease-spring)]",
+                      active
+                        ? "-translate-y-0.5 scale-110 text-crimson-bright drop-shadow-[0_0_8px_rgba(232,49,58,0.8)]"
+                        : "text-ink-faint group-hover:text-ink-dim"
+                    )}
+                  />
+                  <span className={clsx("transition-colors", active ? "font-semibold text-crimson-bright" : "text-ink-faint")}>
+                    {t(key)}
+                  </span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </nav>
   );
 }
