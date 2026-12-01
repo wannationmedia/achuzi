@@ -51,7 +51,7 @@ _Written 2026-12-01. Nothing here is built yet except the UI placeholders
 ### Connectors
 | Connector | What ACHUZI does with it | How |
 |---|---|---|
-| **WANBOT** | Hands off real tasks (book, post, file, follow up); shows status | WANBOT exposes an MCP server or REST API; ACHUZI is a client. Pro+ |
+| **WANBOT** | Hands off real tasks (book, post, file, follow up); shows status | WANBOT authenticated REST API with per-user keys (in progress); ACHUZI is a client. Pro+ |
 | **WANNATION OS** | One login (WANid), app launcher, wallet (WANpay), notifications | OAuth/OIDC via WANid; deep links into each WAN app |
 | **WANbeat** | Play, discover, "make me a playlist", artist stats for creators | WANbeat API; offline cache for data-light listening |
 | **Thizwan Podcast** | Latest episodes, play, summaries, ask-the-episode | RSS + transcripts into the Second Brain |
@@ -84,7 +84,7 @@ _Written 2026-12-01. Nothing here is built yet except the UI placeholders
 ## 5. Decisions needed from the owner
 1. Is English free (we assume yes; it is an SA official language)? French,
    Portuguese and Arabic are widely spoken in Africa: free or Pro?
-2. WANBOT: does it have an API or MCP server today? Where does it run?
+2. WANBOT API: being built in the WANBOT repo (authenticated API + key generation). ACHUZI connects once it lands.
 3. WANNATION OS: is WANid (single login) already live, or do we build it?
 4. Hosted fallback model: which provider, and what monthly budget?
 5. Who reviews translations (Tshivenḓa first)?
