@@ -68,6 +68,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </noscript>
         {children}
         <AccessSheet />
+        <div className="vignette" aria-hidden />
+        <div className="grain" aria-hidden />
       </body>
     </html>
   );

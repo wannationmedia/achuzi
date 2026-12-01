@@ -1,6 +1,6 @@
 # HANDOFF — ACHUZI#1  (update this at the end of every session)
 
-_Last updated: 2026-12-01 · repo: github.com/wannationmedia/achuzi (private) · branch claude/project-thread-wmp5fy (PR to main)_
+_Last updated: 2026-12-01 (round 3) · repo: github.com/wannationmedia/achuzi (private) · branch claude/project-thread-wmp5fy (PR to main)_
 
 ## State (true now)
 - Next.js 16 PWA, 8 routes: `/` welcome, `/home` (9-pillar dashboard), `/chat`, `/protection`,
@@ -38,6 +38,23 @@ _Last updated: 2026-12-01 · repo: github.com/wannationmedia/achuzi (private) ·
 - Run modes: `output: "standalone"`, `Dockerfile`, `docker-compose.yml` profiles local / hybrid /
   web (env OLLAMA_BASE_URL, same as PR #1). Owner steps (PowerShell) in `docs/RUN.md`.
   Standalone server verified here; Docker image NOT built here (no Docker daemon in sandbox).
+- NEW 2026-12-01 (round 3, "2036" motion pass; owner said localhost was blank and the look amateur):
+  - Blank-page fix: Tailwind now via `@tailwindcss/postcss` (`postcss.config.mjs`), the custom
+    turbopack CSS loader is gone. Fixed port 3100 (`npm run dev|start|achuzi`), so it never
+    collides with the owner's WANNATION OS on 3000/3001. `src/app/error.tsx` = branded error
+    screen instead of a white page; `<noscript>` message in layout.
+  - Motion system at the end of `globals.css` (one easing family `--ease-out/--ease-spring`):
+    `.rise` staggered entrance (`style={{"--i": n}}`, fill-mode BACKWARDS so hover transforms
+    still work), `.page-enter` via `src/app/template.tsx`, glass `.card-glow` (redefined:
+    blur + gold hairline), `.spot` pointer spotlight driven by
+    `src/components/motion/SpotlightGroup.tsx`, `.sheen` light sweep (needs a child
+    `<span class="sheen-band">`), `.aura` turning edge on search, `OrbitHalo` rings around chat
+    Anubis (spin speed follows mood), `.mic-core` ripples while listening, floating glass dock
+    with sliding pill (`BottomNav`), sliding tab pill on Home, film grain + vignette in layout,
+    shimmering gold `Wordmark animate`. All off under prefers-reduced-motion / data-motion=reduce
+    (verified: every `.rise` opacity 1, animation none).
+  - Anubis is the only ACHUZI logo (never the WANNATION bull).
+  - Screens: /mnt/project-files/achuzi-2036-phone-2026-12-01.png, achuzi-2036-laptop-2026-12-01.png
 - Chat replies are SIMULATED (`src/lib/companion-replies.ts`). Protection Mode is UI-only
   (no real camera/mic/GPS yet).
 - `metadataBase` in `src/app/layout.tsx` is a placeholder domain: replace with the real URL.
@@ -55,13 +72,13 @@ _Last updated: 2026-12-01 · repo: github.com/wannationmedia/achuzi (private) ·
 
 ## Gotchas already paid for
 - `pkill -f "next start"` does NOT kill the server (process is `next-server`). Use
-  `fuser -k 4100/tcp`. Otherwise you test the old build (EADDRINUSE in server.log).
+  `fuser -k 3100/tcp`. Otherwise you test the old build (EADDRINUSE in server.log).
 - Tailwind v4 utilities live in a CSS layer: plain CSS in globals.css beats them. Don't set
   height/width in custom classes you also size with utilities.
 - Stale server: after `npm run build` ALWAYS restart `next start` (old HTML pointed at deleted
   CSS hash -> zero styling -> image filled the screen). Not a code bug.
 - `next lint` is broken in 16.4: use `npx eslint .`.
-- `npm run start -- -p 4100` (double dash) to pass the port.
+- Port is fixed at 3100 in package.json scripts.
 - Google Fonts unreachable in sandbox: keep @fontsource.
 - Sandbox GitHub: repo creation is blocked; owner creates empty repo, then `add_repo` + push.
 - `new Date()` in client render breaks prerender: compute in `useEffect`.

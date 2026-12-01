@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { ChevronLeft, Camera, Mic, Keyboard, Send, Shield, Volume2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { AnubisMark, type AnubisMood } from "@/components/AnubisMark";
+import { OrbitHalo } from "@/components/motion/OrbitHalo";
 import { AccessButton } from "@/components/AccessSheet";
 import { Waveform } from "@/components/Waveform";
 import { Wordmark } from "@/components/Wordmark";
@@ -127,14 +128,14 @@ export function ChatScreen() {
           <ChevronLeft size={22} />
         </Link>
         <div className="flex flex-col items-center">
-          {fresh ? <Wordmark size="sm" /> : (
+          {fresh ? <Wordmark size="sm" animate /> : (
             <span className="flex items-center gap-2">
               <AnubisMark size={28} mood={mood} />
               <Wordmark size="sm" />
             </span>
           )}
           <p className="mt-1 flex items-center gap-1 text-[0.6875rem] text-ink-faint" aria-live="polite">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" aria-hidden />
+            <span className={clsx("live-dot", listening && "crimson")} aria-hidden />
             {listening ? "Listening…" : typing ? "Thinking…" : "Online · Always With You"}
           </p>
         </div>
@@ -159,16 +160,22 @@ export function ChatScreen() {
       >
         {fresh ? (
           <div className="flex flex-1 flex-col items-center justify-center text-center">
-            <AnubisMark size={196} mood={mood} pulse />
+            <OrbitHalo size={176} speed={mood === "thinking" ? 0.25 : mood === "idle" ? 1 : 0.55} className="fade-in -my-6">
+              <AnubisMark size={176} mood={mood} pulse />
+            </OrbitHalo>
             <p className="sr-only">{messages[0].text}</p>
-            <h1 className="mt-7 text-lg font-semibold text-ink">{t("chat.help")}</h1>
-            <div className="mt-4 grid w-full max-w-sm grid-cols-2 gap-2">
-              {SUGGESTIONS.map((s) => (
+            <h1 className="rise mt-4 text-xl font-semibold tracking-tight text-ink lg:text-2xl" style={{ ["--i" as string]: 2 }}>
+              {t("chat.help")}
+            </h1>
+            <div className="mt-5 grid w-full max-w-sm grid-cols-2 gap-2 lg:max-w-lg">
+              {SUGGESTIONS.map((s, i) => (
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="rounded-full border border-panel-border bg-void-2/80 px-3 py-2 text-xs text-ink-dim transition-colors hover:border-crimson-bright hover:text-ink"
+                  style={{ ["--i" as string]: 3 + i * 0.5 }}
+                  className="card-glow sheen rise rounded-full px-3 py-2.5 text-xs text-ink-dim transition-colors duration-300 hover:text-ink"
                 >
+                  <span className="sheen-band" aria-hidden />
                   {s}
                 </button>
               ))}
@@ -201,10 +208,15 @@ export function ChatScreen() {
               aria-pressed={listening}
               aria-label={listening ? "Stop listening" : "Tap to speak to ACHUZI"}
               className={clsx(
-                "flex h-[4.5rem] w-[4.5rem] shrink-0 items-center justify-center rounded-full border-2 border-crimson-bright bg-void text-crimson-bright shadow-[0_0_28px_rgba(232,49,58,0.55)]",
-                listening && "animate-pulse-ring bg-crimson text-ink"
+                "mic-core flex h-[4.75rem] w-[4.75rem] shrink-0 items-center justify-center rounded-full border-2 border-crimson-bright text-crimson-bright transition-colors duration-300",
+                listening
+                  ? "is-live bg-[radial-gradient(circle_at_35%_30%,#ff7a7e,#e8313a_55%,#8c1017)] text-ink shadow-[0_0_48px_rgba(232,49,58,0.85)]"
+                  : "bg-[radial-gradient(circle_at_35%_30%,rgba(255,90,95,0.25),rgba(6,4,7,0.9)_65%)]"
               )}
             >
+              <span className="ripple" aria-hidden />
+              <span className="ripple" aria-hidden />
+              <span className="ripple" aria-hidden />
               <Mic size={28} />
             </button>
             <Waveform bars={13} className={clsx("h-8 flex-1", !listening && "opacity-50")} />
@@ -220,7 +232,7 @@ export function ChatScreen() {
             e.preventDefault();
             send(draft);
           }}
-          className="flex shrink-0 items-center gap-2 border-t border-panel-border bg-void-2/80 px-3 py-3"
+          className="flex shrink-0 items-center gap-2 border-t border-gold-dim/15 bg-void/60 px-3 py-3 backdrop-blur-xl"
         >
           <RoundButton label="Attach photo or document"><Camera size={16} /></RoundButton>
           <label htmlFor="chat-input" className="sr-only">Message ACHUZI</label>
@@ -276,12 +288,12 @@ function RoundButton({
 function ChatBubble({ message, braille, lang }: { message: Message; braille: boolean; lang: string }) {
   const isUser = message.role === "user";
   return (
-    <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
+    <div className={clsx("flex", isUser ? "msg-in-right justify-end" : "msg-in-left justify-start")}>
       <div
         className={clsx(
           "max-w-[84%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed",
           isUser
-            ? "rounded-br-sm bg-gradient-to-br from-crimson-bright to-crimson text-ink"
+            ? "rounded-br-sm bg-[linear-gradient(135deg,#ff5a5f,#e8313a_55%,#a3121a)] text-ink shadow-[0_12px_30px_-12px_rgba(232,49,58,0.8),inset_0_1px_0_rgba(255,255,255,0.2)]"
             : "card-glow rounded-bl-sm text-ink"
         )}
       >
@@ -309,7 +321,7 @@ function ChatBubble({ message, braille, lang }: { message: Message; braille: boo
 
 function TypingBubble() {
   return (
-    <div className="flex justify-start" aria-label="ACHUZI is typing">
+    <div className="msg-in-left flex justify-start" aria-label="ACHUZI is typing">
       <div className="card-glow flex items-center gap-1 rounded-2xl rounded-bl-sm px-4 py-3">
         {[0, 1, 2].map((i) => (
           <span key={i} className="h-1.5 w-1.5 animate-pulse rounded-full bg-gold-bright" style={{ animationDelay: `${i * 0.15}s` }} />
