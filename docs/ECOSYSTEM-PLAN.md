@@ -19,9 +19,9 @@ _Written 2026-12-01. Nothing here is built yet except the UI placeholders
  │  UI  ·  Accessibility + i18n layer (always on, free)   │
  │                                                       │
  │  Companion ("Jarvis" core)                             │
- │   ├─ Model Router ── on-device (WebLLM / llama.cpp)    │
- │   │                ├ user's Ollama on PC / LAN          │
- │   │                └ user's own API key (BYO, opt-in)   │
+ │   ├─ Model Router ── cloud / BYO (explicit consent)     │
+ │   │                ├ on-device (Elite entitlement)      │
+ │   │                └ Ollama / LAN (Elite entitlement)   │
  │   ├─ Second Brain ── encrypted local store + embeddings │
  │   ├─ Workflows ───── tools, schedules, background jobs  │
  │   └─ Connectors ──── WANBOT · WANNATION OS · WANbeat ·  │
@@ -33,8 +33,13 @@ _Written 2026-12-01. Nothing here is built yet except the UI placeholders
 - One small interface: `chat(messages, {stream, tools})`. Every backend speaks
   the **OpenAI-compatible** chat format, so Ollama, LM Studio, llama.cpp server,
   vLLM and hosted APIs all plug in the same way.
-- Order of preference: on-device model → user's Ollama (`http://<pc>:11434`,
-  paired by QR code) → user's own API key → WANNATION hosted model (fallback).
+- **Local inference is Elite-only**: on-device models, Ollama, LAN endpoints and any
+  local-model-powered capabilities must pass a server-side entitlement check on every
+  platform. The UI or a local preference flag is never the authority.
+- Cloud and BYO providers are not locked by the local-inference rule. They require
+  explicit user choice/consent and must honour each provider's own billing and spend limits.
+- Do not silently fall back between local and hosted execution. Tell the user where a
+  request will run before sending it.
 - Keys are stored encrypted on the device only, never on our servers.
 - The selected language goes into every system prompt, so the companion
   answers in Tshivenḓa, isiZulu, Kiswahili, etc.
@@ -65,13 +70,16 @@ _Written 2026-12-01. Nothing here is built yet except the UI placeholders
 | Full accessibility (Braille, voice, SASL) | ✓ | ✓ | ✓ |
 | Protection Mode | ✓ | ✓ | ✓ |
 | World languages | | ✓ | ✓ |
-| Bring your own models / keys | | ✓ | ✓ |
+| Cloud / BYO models (explicit consent; provider costs apply) | ✓ | ✓ | ✓ |
+| On-device, Ollama and LAN inference | | | ✓ |
 | Autonomous tasks while away | | ✓ | ✓ |
 | Control across phone, gadgets + PC, overnight jobs | | | ✓ |
 
 ## 4. Build order (one per session)
-1. **Model Router + real chat**: `/api/chat` streaming, Ollama first (local,
-   free), language-aware system prompt. Anubis "speaking" mood while streaming.
+1. **Model Router + real chat**: `/api/chat` streaming and a language-aware system
+   prompt. Cloud/BYO routes are available independently of the local-model rule;
+   on-device, Ollama and LAN routes must be server-gated to Elite before execution.
+   Anubis "speaking" mood while streaming.
 2. **Second Brain v1**: save chats/notes locally, search them, "remember this".
 3. **Protection Mode real capture** (camera, mic, GPS, evidence vault).
 4. **WANNATION OS login (WANid)** + Pro/Elite plan gating.
