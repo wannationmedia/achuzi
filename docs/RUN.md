@@ -11,8 +11,14 @@ Three modes, same app (mirrors WANBOT):
 Phones: open the app's address in Chrome (Android) or Safari (iPhone) and use
 "Add to Home screen". It then opens full-screen like an app.
 
-> The real AI chat arrives with PR #1 (Ollama). Until that merges, chat uses sample replies
-> in every mode.
+**Entitlement boundary:** local/on-device models, Ollama and LAN inference are Elite-only.
+The local and hybrid Docker profiles below are development/self-hosting modes, not a way
+to bypass the product's server-side entitlement checks. Never expose a local inference route
+until the API enforces that check for every request.
+
+> Real AI chat is not connected on this branch yet; chat uses sample replies in every mode.
+> The separate Ollama integration PR remains blocked until its server-side Elite gate and
+> negative tests are in place.
 
 ---
 
