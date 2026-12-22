@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { reducedMotion } from "@/lib/prefs";
 
 /**
  * Living background: slow crimson/gold aurora, a drifting lattice and rising
@@ -27,7 +28,7 @@ export function LivingBackground() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const reduce = reducedMotion();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     let w = 0;
     let h = 0;
@@ -162,7 +163,7 @@ export function LivingBackground() {
     <canvas
       ref={ref}
       aria-hidden
-      className="pointer-events-none fixed inset-0 z-0"
+      className="living-bg pointer-events-none fixed inset-0 z-0 opacity-60"
     />
   );
 }
