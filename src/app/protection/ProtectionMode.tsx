@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   ChevronLeft,
@@ -12,19 +12,24 @@ import {
   PhoneCall,
   ShieldAlert,
   Radio,
+  Loader2,
+  Lock,
 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import {
+  type EvidenceItem,
+  listEvidence,
+  saveMedia,
+  saveLocation,
+  pickMimeType,
+  newId,
+  requestPersistence,
+} from "@/lib/evidence-vault";
+import { EvidenceVault } from "./EvidenceVault";
+import { PopiaNotice, POPIA_CONSENT_KEY } from "./PopiaNotice";
 
-type TileId = "video" | "audio" | "location" | "evidence" | "legal" | "emergency";
-
-const TILES: { id: TileId; label: string; icon: typeof Video }[] = [
-  { id: "video", label: "Video", icon: Video },
-  { id: "audio", label: "Audio", icon: Mic },
-  { id: "location", label: "Location Tracking", icon: MapPin },
-  { id: "evidence", label: "Evidence Secured", icon: FileCheck2 },
-  { id: "legal", label: "Legal Guidance", icon: Scale },
-  { id: "emergency", label: "Emergency Contacts", icon: PhoneCall },
-];
+type MediaKind = "video" | "audio";
+type TileId = MediaKind | "location" | "evidence" | "legal" | "emergency";
 
 const GUIDANCE_TIPS = [
   "You have the right to remain silent. You can request a lawyer. I'm documenting this interaction.",
@@ -33,6 +38,24 @@ const GUIDANCE_TIPS = [
   "If you're asked to sign something you don't understand, you can ask for time to read it first.",
 ];
 
+const EMERGENCY = [
+  { label: "SAPS emergency", number: "10111" },
+  { label: "Any network (mobile)", number: "112" },
+  { label: "GBV Command Centre", number: "0800428428", display: "0800 428 428" },
+];
+
+interface Recording {
+  recorder: MediaRecorder;
+  stream: MediaStream;
+  chunks: Blob[];
+  startedAt: number;
+}
+
+interface TimelineEvent {
+  at: number; // epoch ms
+  text: string;
+}
+
 function formatTime(totalSeconds: number) {
   const h = Math.floor(totalSeconds / 3600);
   const m = Math.floor((totalSeconds % 3600) / 60);
@@ -40,51 +63,329 @@ function formatTime(totalSeconds: number) {
   return [h, m, s].map((n) => String(n).padStart(2, "0")).join(":");
 }
 
+function describeMediaError(err: unknown, kind: MediaKind): string {
+  const name = err instanceof DOMException ? err.name : "";
+  const device = kind === "video" ? "camera" : "microphone";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return `Permission for the ${device} was refused. You can allow it in your browser or phone settings.`;
+  if (name === "NotFoundError" || name === "OverconstrainedError")
+    return `No ${device} was found on this device.`;
+  if (name === "NotReadableError") return `The ${device} is busy in another app.`;
+  return `Could not start the ${device}.`;
+}
+
+function describeGeoError(err: GeolocationPositionError): string {
+  if (err.code === err.PERMISSION_DENIED)
+    return "Location permission was refused. You can allow it in your browser or phone settings.";
+  if (err.code === err.TIMEOUT) return "Location took too long. Try again, ideally outdoors.";
+  return "Location is unavailable right now.";
+}
+
 export function ProtectionMode() {
+  const [notice, setNotice] = useState<null | "consent" | "review">(null);
+
   const [active, setActive] = useState(false);
+  const [sessionId, setSessionId] = useState("");
+  const [startedAt, setStartedAt] = useState(0);
   const [elapsed, setElapsed] = useState(0);
-  const [tips, setTips] = useState<string[]>([GUIDANCE_TIPS[0]]);
-  const [enabled, setEnabled] = useState<Record<TileId, boolean>>({
-    video: true,
-    audio: true,
-    location: true,
-    evidence: true,
-    legal: true,
-    emergency: true,
+  const [tipIndex, setTipIndex] = useState(0);
+  const [events, setEvents] = useState<TimelineEvent[]>([]);
+
+  const [recording, setRecording] = useState<Record<MediaKind, boolean>>({
+    video: false,
+    audio: false,
   });
-  const timelineRef = useRef<HTMLDivElement>(null);
-  const tipIndex = useRef(0);
+  const [starting, setStarting] = useState<MediaKind | null>(null);
+  const [locating, setLocating] = useState(false);
+  const [lastFix, setLastFix] = useState<EvidenceItem | null>(null);
+  const [status, setStatus] = useState("");
+  const [error, setError] = useState("");
+
+  const [vault, setVault] = useState<EvidenceItem[]>([]);
+  const [showVault, setShowVault] = useState(false);
+  const [showEmergency, setShowEmergency] = useState(false);
+
+  const recs = useRef<Partial<Record<MediaKind, Recording>>>({});
+  const preview = useRef<HTMLVideoElement>(null);
+  const guidanceRef = useRef<HTMLDivElement>(null);
+  const vaultRef = useRef<HTMLDivElement>(null);
+  const sessionRef = useRef("");
+
+  const refreshVault = useCallback(() => {
+    listEvidence()
+      .then(setVault)
+      .catch((e: Error) => setError(e.message));
+  }, []);
+
+  const log = useCallback((text: string) => {
+    setEvents((prev) => [...prev, { at: Date.now(), text }]);
+  }, []);
+
+  // The vault lives in IndexedDB (client-only), so load it after mount.
+  useEffect(() => {
+    let alive = true;
+    listEvidence()
+      .then((items) => alive && setVault(items))
+      .catch((e: Error) => alive && setError(e.message));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   useEffect(() => {
     if (!active) return;
-    const tick = window.setInterval(() => setElapsed((e) => e + 1), 1000);
+    const tick = window.setInterval(
+      () => setElapsed(Math.floor((Date.now() - startedAt) / 1000)),
+      1000,
+    );
     return () => window.clearInterval(tick);
-  }, [active]);
+  }, [active, startedAt]);
 
   useEffect(() => {
     if (!active) return;
+    let i = 0;
     const rotate = window.setInterval(() => {
-      tipIndex.current = (tipIndex.current + 1) % GUIDANCE_TIPS.length;
-      const tip = GUIDANCE_TIPS[tipIndex.current];
-      setTips((prev) => [...prev, tip]);
+      i = (i + 1) % GUIDANCE_TIPS.length;
+      setTipIndex(i);
+      log(`Guidance: ${GUIDANCE_TIPS[i]}`);
     }, 15000);
     return () => window.clearInterval(rotate);
-  }, [active]);
+  }, [active, log]);
+
+  // Never leave the camera or mic running if the user navigates away.
+  useEffect(() => {
+    const current = recs.current;
+    return () => {
+      (Object.keys(current) as MediaKind[]).forEach((k) => {
+        const r = current[k];
+        if (r && r.recorder.state !== "inactive") r.recorder.stop();
+      });
+    };
+  }, []);
+
+  function acceptNotice() {
+    localStorage.setItem(POPIA_CONSENT_KEY, new Date().toISOString());
+    setNotice(null);
+    void requestPersistence();
+    beginSession();
+  }
+
+  function beginSession() {
+    const id = newId("session");
+    const now = Date.now();
+    sessionRef.current = id;
+    setSessionId(id);
+    setStartedAt(now);
+    setElapsed(0);
+    setTipIndex(0);
+    setEvents([{ at: now, text: "Protection Mode started. Nothing is recording yet." }]);
+    setError("");
+    setActive(true);
+  }
 
   function startSession() {
-    setActive(true);
-    setElapsed(0);
-    setTips([GUIDANCE_TIPS[0]]);
-    tipIndex.current = 0;
+    if (!localStorage.getItem(POPIA_CONSENT_KEY)) {
+      setNotice("consent");
+      return;
+    }
+    beginSession();
+  }
+
+  function stopMedia(kind: MediaKind) {
+    const r = recs.current[kind];
+    if (r && r.recorder.state !== "inactive") r.recorder.stop();
   }
 
   function endSession() {
+    stopMedia("video");
+    stopMedia("audio");
+    log("Protection Mode ended.");
     setActive(false);
+    setLastFix(null);
+    setShowEmergency(false);
   }
 
-  function toggleTile(id: TileId) {
-    setEnabled((prev) => ({ ...prev, [id]: !prev[id] }));
+  async function startMedia(kind: MediaKind) {
+    setError("");
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setError("Recording is not supported in this browser. Try Chrome, Edge, Firefox or Safari.");
+      return;
+    }
+    setStarting(kind);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(
+        kind === "video"
+          ? { video: { facingMode: "environment" }, audio: true }
+          : { audio: { echoCancellation: false, noiseSuppression: false } },
+      );
+      const mimeType = pickMimeType(kind);
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      // Runs from a tap handler, not during render (compiler false positive).
+      // eslint-disable-next-line react-hooks/purity
+      const rec: Recording = { recorder, stream, chunks: [], startedAt: Date.now() };
+      const sid = sessionRef.current;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data.size > 0) rec.chunks.push(e.data);
+      };
+      recorder.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (recs.current[kind] === rec) delete recs.current[kind];
+        setRecording((prev) => ({ ...prev, [kind]: false }));
+        if (kind === "video" && preview.current) preview.current.srcObject = null;
+        const blob = new Blob(rec.chunks, { type: recorder.mimeType || mimeType || "" });
+        if (blob.size === 0) {
+          setError(`The ${kind} recording was empty and was not saved.`);
+          return;
+        }
+        try {
+          const item = await saveMedia({
+            sessionId: sid,
+            kind,
+            blob,
+            createdAt: rec.startedAt,
+            durationMs: Date.now() - rec.startedAt,
+          });
+          log(`${kind === "video" ? "Video" : "Audio"} saved to the vault (SHA-256 ${item.sha256.slice(0, 8)}…).`);
+          setStatus(`${kind === "video" ? "Video" : "Audio"} saved on this device.`);
+          refreshVault();
+        } catch (e) {
+          setError(`Could not save the ${kind}: ${(e as Error).message}`);
+        }
+      };
+      // If the user revokes permission or unplugs the device mid-recording, save what we have.
+      stream.getTracks().forEach((t) =>
+        t.addEventListener("ended", () => {
+          if (recorder.state !== "inactive") recorder.stop();
+        }),
+      );
+
+      recs.current[kind] = rec;
+      recorder.start(1000);
+      setRecording((prev) => ({ ...prev, [kind]: true }));
+      if (kind === "video" && preview.current) {
+        preview.current.srcObject = stream;
+        void preview.current.play().catch(() => {});
+      }
+      log(`${kind === "video" ? "Video" : "Audio"} recording started.`);
+      setStatus(`${kind === "video" ? "Video" : "Audio"} recording.`);
+    } catch (e) {
+      setError(describeMediaError(e, kind));
+    } finally {
+      setStarting(null);
+    }
   }
+
+  function toggleMedia(kind: MediaKind) {
+    if (recording[kind]) {
+      stopMedia(kind);
+      log(`${kind === "video" ? "Video" : "Audio"} recording stopped.`);
+    } else if (!starting) {
+      void startMedia(kind);
+    }
+  }
+
+  function captureLocation() {
+    setError("");
+    if (!("geolocation" in navigator)) {
+      setError("Location is not supported on this device.");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        try {
+          const item = await saveLocation({ sessionId: sessionRef.current, position });
+          setLastFix(item);
+          log(
+            `Location pinned: ${position.coords.latitude.toFixed(5)}, ${position.coords.longitude.toFixed(5)} (±${Math.round(position.coords.accuracy)} m).`,
+          );
+          setStatus("Location saved on this device.");
+          refreshVault();
+        } catch (e) {
+          setError(`Could not save the location: ${(e as Error).message}`);
+        } finally {
+          setLocating(false);
+        }
+      },
+      (err) => {
+        setLocating(false);
+        setError(describeGeoError(err));
+      },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 },
+    );
+  }
+
+  function scrollToGuidance() {
+    guidanceRef.current?.scrollIntoView({ behavior: "smooth" });
+  }
+
+  function openVault() {
+    setShowVault(true);
+    window.setTimeout(() => vaultRef.current?.scrollIntoView({ behavior: "smooth" }), 50);
+  }
+
+  function onTile(id: TileId) {
+    if (id === "video" || id === "audio") toggleMedia(id);
+    else if (id === "location") captureLocation();
+    else if (id === "evidence") openVault();
+    else if (id === "legal") scrollToGuidance();
+    else setShowEmergency((s) => !s);
+  }
+
+  const sessionCount = vault.filter((v) => v.sessionId === sessionId).length;
+  const isRecording = recording.video || recording.audio;
+
+  const tiles = [
+    {
+      id: "video",
+      label: recording.video ? "Stop video" : "Record video",
+      icon: Video,
+      on: recording.video,
+      busy: starting === "video",
+      state: recording.video ? "Recording" : "Tap to start",
+    },
+    {
+      id: "audio",
+      label: recording.audio ? "Stop audio" : "Record audio",
+      icon: Mic,
+      on: recording.audio,
+      busy: starting === "audio",
+      state: recording.audio ? "Recording" : "Tap to start",
+    },
+    {
+      id: "location",
+      label: "Pin location",
+      icon: MapPin,
+      on: false,
+      busy: locating,
+      state: locating ? "Locating…" : lastFix ? "Pinned" : "Tap to pin",
+    },
+    {
+      id: "evidence",
+      label: "Evidence vault",
+      icon: FileCheck2,
+      on: false,
+      busy: false,
+      state: `${sessionCount} this session`,
+    },
+    {
+      id: "legal",
+      label: "Legal guidance",
+      icon: Scale,
+      on: false,
+      busy: false,
+      state: "Live",
+    },
+    {
+      id: "emergency",
+      label: "Emergency contacts",
+      icon: PhoneCall,
+      on: showEmergency,
+      busy: false,
+      state: showEmergency ? "Open" : "Tap to open",
+    },
+  ] satisfies { id: TileId; [k: string]: unknown }[];
 
   return (
     <AppShell>
@@ -93,13 +394,17 @@ export function ProtectionMode() {
           <ChevronLeft size={20} />
         </Link>
         <p className="flex-1 text-sm font-semibold text-ink">Protection Mode</p>
-        {active && (
+        {isRecording && (
           <span className="flex items-center gap-1.5 text-[11px] font-semibold text-crimson-bright">
             <span className="h-2 w-2 animate-rec-blink rounded-full bg-crimson-bright" />
             REC
           </span>
         )}
       </header>
+
+      <p className="sr-only" role="status" aria-live="polite">
+        {status}
+      </p>
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-5 py-5">
         {!active ? (
@@ -108,13 +413,10 @@ export function ProtectionMode() {
               <ShieldAlert size={34} className="text-crimson-bright" />
             </span>
             <div>
-              <h1 className="font-display text-lg font-bold text-ink">
-                Your safety companion
-              </h1>
+              <h1 className="font-display text-lg font-bold text-ink">Your safety companion</h1>
               <p className="mx-auto mt-2 max-w-xs text-sm leading-relaxed text-ink-dim">
-                Start a session to get live rights guidance, a timestamped
-                event log, and quick access to emergency contacts — right
-                from this screen.
+                Start a session for live rights guidance and a timestamped log. Record video,
+                audio or your location only when you tap. Evidence stays on this device.
               </p>
             </div>
             <button
@@ -123,10 +425,18 @@ export function ProtectionMode() {
             >
               Start Protection Mode
             </button>
-            <p className="max-w-xs text-[11px] text-ink-faint">
-              You control camera, microphone and location access from your
-              device at any time.
-            </p>
+            <button
+              onClick={openVault}
+              className="flex items-center gap-1.5 text-xs font-medium text-gold-bright"
+            >
+              <Lock size={12} aria-hidden /> Evidence vault ({vault.length})
+            </button>
+            <button
+              onClick={() => setNotice("review")}
+              className="max-w-xs text-[11px] text-ink-faint underline underline-offset-2"
+            >
+              Privacy notice (POPIA)
+            </button>
           </div>
         ) : (
           <>
@@ -134,8 +444,17 @@ export function ProtectionMode() {
               <div className="flex items-center justify-between">
                 <div>
                   <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-                    <span className="h-2 w-2 animate-rec-blink rounded-full bg-crimson-bright" />
-                    Recording in progress
+                    {isRecording ? (
+                      <>
+                        <span className="h-2 w-2 animate-rec-blink rounded-full bg-crimson-bright" />
+                        Recording in progress
+                      </>
+                    ) : (
+                      <>
+                        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                        Session active, not recording
+                      </>
+                    )}
                   </p>
                   <p className="font-display mt-1 text-2xl tabular-nums text-ink">
                     {formatTime(elapsed)}
@@ -144,87 +463,147 @@ export function ProtectionMode() {
                 <Radio size={28} className="text-gold-dim" />
               </div>
               <p className="mt-3 text-xs text-ink-dim">
-                Your safety matters. I&apos;m with you.
+                Your safety matters. I&apos;m with you. Everything stays on this device.
               </p>
+              <video
+                ref={preview}
+                muted
+                playsInline
+                aria-label="Live camera preview"
+                className={
+                  "mt-3 aspect-video w-full rounded-xl bg-black object-cover " +
+                  (recording.video ? "block" : "hidden")
+                }
+              />
             </div>
 
+            {error && (
+              <p
+                role="alert"
+                className="mt-3 rounded-xl border border-crimson/60 bg-crimson/10 px-3 py-2 text-xs text-ink"
+              >
+                {error}
+              </p>
+            )}
+
             <div className="mt-4 grid grid-cols-3 gap-2.5">
-              {TILES.map(({ id, label, icon: Icon }) => (
+              {tiles.map(({ id, label, icon: Icon, on, busy, state }) => (
                 <button
                   key={id}
-                  onClick={() => toggleTile(id)}
+                  onClick={() => onTile(id)}
+                  disabled={busy}
+                  aria-pressed={id === "video" || id === "audio" ? on : undefined}
                   className={
-                    "card-glow flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-colors " +
-                    (enabled[id]
-                      ? "border-gold-dim/60 text-ink"
-                      : "border-panel-border text-ink-faint")
+                    "card-glow flex flex-col items-center gap-1.5 rounded-xl border px-2 py-3 text-center transition-colors disabled:opacity-70 " +
+                    (on ? "border-crimson-bright text-ink" : "border-gold-dim/40 text-ink")
                   }
                 >
-                  <Icon
-                    size={18}
-                    className={enabled[id] ? "text-crimson-bright" : "text-ink-faint"}
-                  />
-                  <span className="text-[10px] font-medium leading-tight">
-                    {label}
-                  </span>
+                  {busy ? (
+                    <Loader2 size={18} className="animate-spin text-gold-bright" aria-hidden />
+                  ) : (
+                    <Icon
+                      size={18}
+                      aria-hidden
+                      className={on ? "text-crimson-bright" : "text-gold-bright"}
+                    />
+                  )}
+                  <span className="text-[10px] font-medium leading-tight">{label}</span>
                   <span
                     className={
                       "text-[9px] uppercase tracking-wide " +
-                      (enabled[id] ? "text-emerald-400" : "text-ink-faint")
+                      (on ? "text-crimson-bright" : "text-ink-faint")
                     }
                   >
-                    {enabled[id] ? "Active" : "Off"}
+                    {state}
                   </span>
                 </button>
               ))}
             </div>
 
+            {showEmergency && (
+              <ul className="mt-3 flex flex-col gap-2" aria-label="Emergency contacts">
+                {EMERGENCY.map((c) => (
+                  <li key={c.number}>
+                    <a
+                      href={`tel:${c.number}`}
+                      className="card-glow flex items-center justify-between rounded-xl border border-crimson/60 px-4 py-3"
+                    >
+                      <span className="text-sm text-ink">{c.label}</span>
+                      <span className="font-display text-sm font-semibold text-crimson-bright">
+                        {c.display ?? c.number}
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            {lastFix?.coords && (
+              <p className="mt-3 text-center font-mono text-[11px] text-ink-dim">
+                Last pin {lastFix.coords.latitude.toFixed(5)}, {lastFix.coords.longitude.toFixed(5)}{" "}
+                (±{Math.round(lastFix.coords.accuracy)} m)
+              </p>
+            )}
+
             <button
               onClick={endSession}
               className="mt-4 w-full rounded-xl border border-crimson bg-crimson/10 px-5 py-3 text-sm font-semibold text-crimson-bright"
             >
-              End Session
+              {isRecording ? "Stop recording and end session" : "End Session"}
             </button>
 
-            <div className="mt-5 card-glow rounded-2xl border border-panel-border p-4">
+            <div ref={guidanceRef} className="mt-5 card-glow rounded-2xl border border-panel-border p-4">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-emerald-400">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 Live Guidance
               </p>
               <p className="mt-2 text-sm leading-relaxed text-ink-dim">
-                {tips[tips.length - 1]}
+                {GUIDANCE_TIPS[tipIndex]}
               </p>
-              <button
-                onClick={() =>
-                  timelineRef.current?.scrollIntoView({ behavior: "smooth" })
-                }
-                className="mt-3 text-xs font-medium text-gold-bright"
-              >
-                View Timeline →
-              </button>
             </div>
 
-            <div ref={timelineRef} className="mt-5 pb-4">
+            <div className="mt-5 pb-2">
               <p className="mb-2 text-[11px] uppercase tracking-[0.2em] text-ink-faint">
                 Session timeline
               </p>
               <ol className="flex flex-col gap-2 border-l border-panel-border pl-4">
-                <li className="text-xs text-ink-dim">
-                  <span className="text-ink-faint">{formatTime(0)}</span> — Protection Mode started
-                </li>
-                {tips.slice(1).map((tip, i) => (
+                {events.map((ev, i) => (
                   <li key={i} className="text-xs text-ink-dim">
-                    <span className="text-ink-faint">
-                      {formatTime((i + 1) * 15)}
+                    <span className="tabular-nums text-ink-faint">
+                      {formatTime(Math.max(0, Math.floor((ev.at - startedAt) / 1000)))}
                     </span>{" "}
-                    — Guidance: {tip}
+                    {ev.text}
                   </li>
                 ))}
               </ol>
             </div>
           </>
         )}
+
+        {showVault && (
+          <section ref={vaultRef} aria-labelledby="vault-title" className="mt-5 pb-4">
+            <div className="mb-2 flex items-center justify-between">
+              <h2
+                id="vault-title"
+                className="flex items-center gap-1.5 text-[11px] uppercase tracking-[0.2em] text-ink-faint"
+              >
+                <Lock size={11} aria-hidden /> Evidence vault, on this device
+              </h2>
+              <button
+                onClick={() => setShowVault(false)}
+                className="text-[11px] text-ink-faint hover:text-ink"
+              >
+                Hide
+              </button>
+            </div>
+            <EvidenceVault items={vault} onChanged={refreshVault} />
+          </section>
+        )}
       </div>
+
+      {notice && (
+        <PopiaNotice mode={notice} onAccept={acceptNotice} onClose={() => setNotice(null)} />
+      )}
     </AppShell>
   );
 }

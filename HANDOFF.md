@@ -1,6 +1,6 @@
 # HANDOFF — ACHUZI#1  (update this at the end of every session)
 
-_Last updated: 2026-11-16 · repo: github.com/wannationmedia/achuzi (private) · branch main_
+_Last updated: 2026-12-01 · repo: github.com/wannationmedia/achuzi (private) · branch main_
 
 ## State (true now)
 - Next.js 16 PWA, 8 routes: `/` welcome, `/home` (9-pillar dashboard), `/chat`, `/protection`,
@@ -10,15 +10,25 @@ _Last updated: 2026-11-16 · repo: github.com/wannationmedia/achuzi (private) ·
   reduced-motion safe) mounted in `AppShell` and Welcome. `AnubisMark` is alive: breathing,
   spinning halo, eye glow + blink, headphone pulse, gaze lean; moods idle/listening/thinking/speaking.
   Chat header Anubis goes "thinking" while a reply is being typed.
-- Chat replies are SIMULATED (`src/lib/companion-replies.ts`). Protection Mode is UI-only
-  (no real camera/mic/GPS yet).
+- Chat replies are SIMULATED (`src/lib/companion-replies.ts`).
+- NEW 2026-12-01: Protection Mode captures REAL evidence. Video (camera+mic), audio and a GPS
+  pin start ONLY on tap (starting a session switches nothing on). Saved on-device in IndexedDB
+  (`src/lib/evidence-vault.ts`, db `achuzi-evidence`) with a SHA-256 fingerprint per item;
+  vault UI can play, save a copy to Downloads, delete one, delete all. POPIA notice
+  (`src/app/protection/PopiaNotice.tsx`) gates first use; consent key
+  `achuzi.popia.protection.v1` in localStorage (bump version if the text changes).
+  Emergency tile: SAPS 10111, 112, GBV 0800 428 428 as tel: links. Verified with Playwright
+  fake devices: 3 items saved, zero off-device requests.
+- OWNER TODO: fill `INFORMATION_OFFICER_CONTACT` in PopiaNotice.tsx (hidden while empty).
+- Known limit: recordings are held in memory until Stop; if the app is killed mid-recording,
+  that clip is lost. Next hardening: write 1s chunks to IndexedDB as they arrive.
 - `metadataBase` in `src/app/layout.tsx` is a placeholder domain: replace with the real URL.
 
 ## Next steps (do ONE per session, in this order)
 1. Real AI backend: Next.js route handler `/api/chat` (server-side key, streaming), Tshivenda
    system prompt, move Anubis to `speaking` while streaming. Needs: owner's model/API choice.
-2. Protection Mode real capture: MediaRecorder (audio/video), Geolocation, IndexedDB evidence
-   vault, explicit permission prompts, POPIA notice.
+2. DONE 2026-12-01 (Protection Mode capture). Follow-ups: chunked crash-safe saving,
+   optional encrypted export / share sheet, vault passcode.
 3. Language switching (EN / Tshivenda / Sepedi / Xitsonga / Siswati) via i18n dictionary.
 4. Voice: Web Speech API input, TTS output with Anubis `speaking` mood.
 5. Service worker (offline shell) + install prompt.
