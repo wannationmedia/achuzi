@@ -18,7 +18,7 @@ const POINTS: { title: string; body: string }[] = [
   },
   {
     title: "Where it stays",
-    body: "Only on this device, in this app's private storage. It is not uploaded or sent to WANNATION or anyone else.",
+    body: "Only on this device, in this app's IndexedDB storage. This app does not currently add separate file-level encryption, so protect your device account and backups. It is not uploaded or sent to WANNATION or anyone else.",
   },
   {
     title: "Why",
@@ -30,7 +30,7 @@ const POINTS: { title: string; body: string }[] = [
   },
   {
     title: "Tamper check",
-    body: "Each item gets a SHA-256 fingerprint when it is saved, which helps show it was not changed afterwards.",
+    body: "Each item gets a SHA-256 checksum when saved. It can help detect later changes when compared with a separately preserved checksum; stored beside the item, it is not proof of origin or an independent chain of custody.",
   },
   {
     title: "Other people",
