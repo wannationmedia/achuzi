@@ -16,7 +16,7 @@ export const metadata = { title: "Profile — ACHUZI#1" };
 const TIERS = [
   { name: "Free", price: "R0", points: ["Conversational ACHUZI", "All South African + African languages", "Full accessibility, Braille + voice", "Protection Mode"] },
   { name: "Pro", price: "Soon", points: ["Everything in Free", "World languages", "Autonomous tasks while you're away", "Bring your own models"] },
-  { name: "Elite", price: "Soon", points: ["Everything in Pro", "Control across phone, gadgets + PC", "Overnight background workflows", "Priority WANBOT agents"] },
+  { name: "Elite", price: "Soon", points: ["Everything in Pro", "Local AI on-device, Ollama and LAN models", "Control across phone, gadgets + PC", "Overnight background workflows", "Priority WANBOT agents"] },
 ];
 
 const SETTINGS = [
